@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>لعبة: اقبض على الوحش</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#121a2b;
+      --panel2:#0f172a;
+      --text:#e7eefc;
+      --muted:#a9b7d6;
+      --good:#22c55e;
+      --bad:#ef4444;
+      --warn:#f59e0b;
+      --accent:#60a5fa;
+      --tile:#1b2540;
+      --tile2:#233154;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      font-synthesis: none;
+      text-rendering: geometricPrecision;
+    }
+    body{
+      margin:0;
+      background: radial-gradient(1200px 600px at 70% 10%, #1c2b55 0%, var(--bg) 55%, #070b14 100%);
+      color:var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", "Noto Kufi Arabic", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding:18px;
+    }
+    .app{
+      width:min(980px, 100%);
+      display:grid;
+      grid-template-columns: 1.35fr .85fr;
+      gap:16px;
+    }
+    @media (max-width: 900px){
+      .app{ grid-template-columns: 1fr; }
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    header{
+      padding:16px 16px 12px;
+      background: linear-gradient(180deg, rgba(96,165,250,.18), rgba(96,165,250,.06));
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    header h1{
+      margin:0 0 8px;
+      font-size:20px;
+      letter-spacing:.2px;
+    }
+    .topline{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .badge{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 10px;
+      border-radius:999px;
+      background: rgba(15,23,42,.6);
+      border:1px solid rgba(255,255,255,.10);
+      color:var(--text);
+      font-weight:700;
+      box-shadow: 0 6px 18px rgba(0,0,0,.2);
+    }
+    .badge small{ color:var(--muted); font-weight:600; }
+    .controls{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    button{
+      cursor:pointer;
+      border:none;
+      border-radius: 12px;
+      padding:10px 12px;
+      font-weight:800;
+      color:var(--text);
+      background: rgba(96,165,250,.18);
+      border:1px solid rgba(96,165,250,.35);
+      transition: transform .08s ease, background .15s ease;
+      user-select:none;
+    }
+    button:hover{ background: rgba(96,165,250,.26); }
+    button:active{ transform: translateY(1px) scale(.99); }
+    button.secondary{
+      background: rgba(255,255,255,.06);
+      border:1px solid rgba(255,255,255,.12);
+    }
+    button.danger{
+      background: rgba(239,68,68,.16);
+      border:1px solid rgba(239,68,68,.35);
+    }
+
+    .main{
+      padding:16px;
+      display:grid;
+      gap:14px;
+    }
+    .status{
+      display:grid;
+      gap:8px;
+      color:var(--muted);
+      font-weight:650;
+      line-height:1.35;
+    }
+    .status .row{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      align-items:center;
+      justify-content:space-between;
+    }
+    .apples{
+      display:flex;
+      gap:6px;
+      align-items:center;
+      font-size:20px;
+    }
+    .apples .gone{ filter: grayscale(1); opacity:.35; transform: scale(.95); }
+    .hint{
+      padding:10px 12px;
+      border-radius: 14px;
+      background: rgba(15,23,42,.6);
+      border:1px solid rgba(255,255,255,.10);
+      color:var(--text);
+      font-weight:750;
+    }
+    .hint .big{
+      font-size:22px;
+      color:#fff;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap:10px;
+    }
+    .tile{
+      position:relative;
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border:1px solid rgba(255,255,255,.10);
+      border-radius: 16px;
+      min-height:74px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:22px;
+      font-weight:900;
+      color:rgba(231,238,252,.95);
+      user-select:none;
+      box-shadow: 0 8px 18px rgba(0,0,0,.22);
+      transition: transform .08s ease, border-color .15s ease, background .15s ease;
+    }
+    .tile:hover{ transform: translateY(-1px); border-color: rgba(96,165,250,.5); }
+    .tile:active{ transform: translateY(1px) scale(.99); }
+    .tile.disabled{
+      opacity:.55;
+      pointer-events:none;
+    }
+    .tile.next{
+      border-color: rgba(34,197,94,.55);
+      background: rgba(34,197,94,.10);
+    }
+    .tile.wrong{
+      border-color: rgba(239,68,68,.65);
+      background: rgba(239,68,68,.10);
+      animation: shake .22s linear 0s 2;
+    }
+    .tile.win{
+      border-color: rgba(245,158,11,.7);
+      background: rgba(245,158,11,.14);
+      transform: translateY(-1px) scale(1.01);
+    }
+    @keyframes shake{
+      0%{ transform: translateX(0); }
+      25%{ transform: translateX(3px); }
+      50%{ transform: translateX(0); }
+      75%{ transform: translateX(-3px); }
+      100%{ transform: translateX(0); }
+    }
+
+    aside{
+      display:grid;
+      gap:16px;
+      padding:16px;
+    }
+    .panelTitle{
+      font-size:16px;
+      margin:0 0 10px;
+      color:var(--text);
+      font-weight:900;
+    }
+    .box{
+      padding:12px;
+      border-radius: 16px;
+      background: rgba(15,23,42,.55);
+      border:1px solid rgba(255,255,255,.10);
+    }
+    .jail, .appleBox{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      padding:12px 14px;
+      border-radius:16px;
+      background: rgba(255,255,255,.05);
+      border:1px solid rgba(255,255,255,.10);
+      margin-top:10px;
+    }
+    .jail .count, .appleBox .count{
+      font-size:22px;
+      font-weight:900;
+    }
+    .emojiRow{
+      font-size:22px;
+      letter-spacing:2px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      max-width:100%;
+    }
+    .log{
+      font-size:13px;
+      color:var(--muted);
+      line-height:1.6;
+      min-height:90px;
+      white-space:pre-line;
+    }
+    .small{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:8px;
+      line-height:1.5;
+    }
+    .sr{
+      position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="card">
+      <header>
+        <div class="topline">
+          <div>
+            <h1>اقبض على الوحش 👹</h1>
+            <div class="badge">
+              <span>🎯</span>
+              <span>الوحش تحت المربع رقم:</span>
+              <span id="targetNum" style="font-size:22px;">—</span>
+              <small id="roundInfo">جولة ١</small>
+            </div>
+          </div>
+
+          <div class="controls">
+            <button id="speakBtn" class="secondary" title="نطق رقم الهدف">🔊 نطق الرقم</button>
+            <button id="newRoundBtn">🔁 جولة جديدة</button>
+            <button id="resetBtn" class="danger">♻️ إعادة كل شيء</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="main">
+        <div class="status">
+          <div class="row">
+            <div class="hint">
+              <div>🔢 المطلوب: <span class="big" id="howTo">اضغط المربعات بالترتيب حتى تصل للهدف</span></div>
+            </div>
+            <div class="apples" aria-label="تفاحات الطفل">
+              <span id="a1">🍎</span><span id="a2">🍎</span><span id="a3">🍎</span>
+            </div>
+          </div>
+          <div class="row">
+            <div>👉 دورك الآن تضغط: <b id="nextNeed">١</b></div>
+            <div>⏱️ أخطاء: <b id="mistakes">٠</b></div>
+          </div>
+        </div>
+
+        <div class="grid" id="grid" aria-label="شبكة ٢٠ مربع"></div>
+      </div>
+    </section>
+
+    <aside class="card">
+      <div class="box">
+        <div class="panelTitle">🚔 الزنزانة</div>
+        <div class="jail">
+          <div>
+            <div class="emojiRow" id="jailMonsters">—</div>
+            <div class="small">كل ما تمسك وحش، ينضاف هنا.</div>
+          </div>
+          <div class="count"><span id="jailCount">٠</span></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="panelTitle">📦 صندوق التفاحات</div>
+        <div class="appleBox">
+          <div>
+            <div class="emojiRow" id="boxApples">🍎🍎🍎</div>
+            <div class="small">إذا قبضت على الوحش: ترجع لك 🍎 واحدة (حتى ٣).</div>
+          </div>
+          <div class="count"><span id="boxCount">٣</span></div>
+        </div>
+      </div>
+
+      <div class="box">
+        <div class="panelTitle">📝 سجل سريع</div>
+        <div class="log" id="log"></div>
+        <div class="small">
+          ✅ الصح = تمسك الوحش وتدخله الزنزانة<br>
+          ❌ الغلط = الوحش ياكل تفاحة
+        </div>
+      </div>
+    </aside>
+  </div>
+
+<script>
+(() => {
+  // ---------- Arabic-Indic digits ----------
+  const toArabicIndic = (n) => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+
+  // ---------- Tiny sound engine (no external files) ----------
+  let audioCtx;
+  const ensureAudio = () => audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+
+  function beep({freq=440, dur=0.12, type="sine", gain=0.06, when=0}) {
+    const ctx = ensureAudio();
+    const t0 = ctx.currentTime + when;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0, t0);
+    g.gain.linearRampToValueAtTime(gain, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  const sfx = {
+    click(){ beep({freq:520, dur:0.06, type:"triangle", gain:0.05}); },
+    good(){
+      beep({freq:660, dur:0.09, type:"sine", gain:0.06, when:0});
+      beep({freq:880, dur:0.12, type:"sine", gain:0.06, when:0.10});
+    },
+    bad(){
+      beep({freq:220, dur:0.16, type:"sawtooth", gain:0.05, when:0});
+      beep({freq:170, dur:0.18, type:"sawtooth", gain:0.05, when:0.10});
+    },
+    win(){
+      beep({freq:523.25, dur:0.10, type:"sine", gain:0.06, when:0});
+      beep({freq:659.25, dur:0.10, type:"sine", gain:0.06, when:0.11});
+      beep({freq:783.99, dur:0.14, type:"sine", gain:0.06, when:0.22});
+      beep({freq:1046.5, dur:0.18, type:"sine", gain:0.06, when:0.36});
+    },
+    lose(){
+      beep({freq:196, dur:0.16, type:"square", gain:0.05, when:0});
+      beep({freq:174, dur:0.16, type:"square", gain:0.05, when:0.17});
+      beep({freq:155, dur:0.22, type:"square", gain:0.05, when:0.34});
+    }
+  };
+
+  // ---------- Arabic speech (TTS) ----------
+  function speakArabicNumber(n) {
+    if (!("speechSynthesis" in window)) return;
+    const utter = new SpeechSynthesisUtterance(String(n)); // keep as number; voice reads it naturally
+    utter.lang = "ar-SA"; // Arabic
+    utter.rate = 0.95;
+    utter.pitch = 1.0;
+    // Try to pick an Arabic voice if available
+    const voices = speechSynthesis.getVoices?.() || [];
+    const arVoice = voices.find(v => (v.lang || "").toLowerCase().startsWith("ar"));
+    if (arVoice) utter.voice = arVoice;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(utter);
+  }
+
+  // some browsers load voices async
+  if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = () => {};
+
+  // ---------- Game state ----------
+  const gridEl = document.getElementById("grid");
+  const targetNumEl = document.getElementById("targetNum");
+  const nextNeedEl = document.getElementById("nextNeed");
+  const mistakesEl = document.getElementById("mistakes");
+  const logEl = document.getElementById("log");
+  const roundInfoEl = document.getElementById("roundInfo");
+
+  const jailCountEl = document.getElementById("jailCount");
+  const jailMonstersEl = document.getElementById("jailMonsters");
+
+  const boxCountEl = document.getElementById("boxCount");
+  const boxApplesEl = document.getElementById("boxApples");
+
+  const appleEls = [document.getElementById("a1"), document.getElementById("a2"), document.getElementById("a3")];
+
+  const newRoundBtn = document.getElementById("newRoundBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const speakBtn = document.getElementById("speakBtn");
+
+  const MONSTER = "👹";
+  const MAX_TILES = 20;
+  const MAX_APPLES = 3;
+
+  let round = 1;
+  let target = 1;          // monster hiding square number
+  let nextNeed = 1;        // child must click in order: 1,2,3...
+  let apples = MAX_APPLES; // child apples
+  let mistakes = 0;
+  let jailed = 0;
+  let boxApples = MAX_APPLES;
+
+  let gameOver = false;
+
+  function writeLog(line) {
+    const t = new Date();
+    const hh = String(t.getHours()).padStart(2,"0");
+    const mm = String(t.getMinutes()).padStart(2,"0");
+    logEl.textContent = `[${hh}:${mm}] ${line}\n` + (logEl.textContent || "");
+  }
+
+  function updateUI() {
+    targetNumEl.textContent = toArabicIndic(target);
+    nextNeedEl.textContent = toArabicIndic(nextNeed);
+    mistakesEl.textContent = toArabicIndic(mistakes);
+    roundInfoEl.textContent = `جولة ${toArabicIndic(round)}`;
+
+    // apples UI
+    appleEls.forEach((el, i) => {
+      el.classList.toggle("gone", i >= apples);
+    });
+
+    // jail UI
+    jailCountEl.textContent = toArabicIndic(jailed);
+    jailMonstersEl.textContent = jailed ? (MONSTER.repeat(Math.min(jailed, 12)) + (jailed > 12 ? "…" : "")) : "—";
+
+    // box UI
+    boxCountEl.textContent = toArabicIndic(boxApples);
+    boxApplesEl.textContent = "🍎".repeat(boxApples) || "—";
+
+    // highlight next needed tile
+    [...gridEl.children].forEach((tile, idx) => {
+      const num = idx + 1;
+      tile.classList.toggle("next", !gameOver && num === nextNeed);
+      tile.classList.toggle("disabled", gameOver);
+    });
+  }
+
+  function buildGrid() {
+    gridEl.innerHTML = "";
+    for (let i=1;i<=MAX_TILES;i++){
+      const tile = document.createElement("button");
+      tile.type = "button";
+      tile.className = "tile";
+      tile.dataset.num = String(i);
+      tile.textContent = toArabicIndic(i); // Arabic numerals
+      tile.addEventListener("click", onTileClick);
+      gridEl.appendChild(tile);
+    }
+  }
+
+  function pickNewTarget() {
+    target = Math.floor(Math.random() * MAX_TILES) + 1;
+  }
+
+  function startRound({keepApples=true} = {}) {
+    gameOver = false;
+    pickNewTarget();
+    nextNeed = 1;
+
+    // Optionally keep apples across rounds (we do keep; and regain on win)
+    if (!keepApples) apples = MAX_APPLES;
+
+    // clear tile states
+    [...gridEl.children].forEach(tile => {
+      tile.classList.remove("wrong","win");
+    });
+
+    updateUI();
+    writeLog(`الوحش اختبأ تحت مربع رقم ${toArabicIndic(target)}.`);
+    // Speak target number (Arabic)
+    speakArabicNumber(target);
+  }
+
+  function loseApple() {
+    apples--;
+    mistakes++;
+    updateUI();
+
+    if (apples <= 0) {
+      gameOver = true;
+      updateUI();
+      sfx.lose();
+      writeLog("انتهت التفاحات 🍎🍎🍎… خسرت الجولة! اضغط (إعادة كل شيء) أو (جولة جديدة).");
+    } else {
+      sfx.bad();
+      writeLog(`غلط ❌ الوحش أكل تفاحة! باقي ${toArabicIndic(apples)} تفاحات.`);
+    }
+  }
+
+  function regainAppleFromBox() {
+    // If box has apples, we can restore up to 3 child apples
+    if (boxApples > 0 && apples < MAX_APPLES) {
+      apples++;
+      boxApples--;
+      writeLog("✅ قبضت على الوحش! رجعت لك 🍎 واحدة من الصندوق.");
+    } else {
+      writeLog("✅ قبضت على الوحش! (الصندوق فاضي أو تفاحاتك كاملة).");
+    }
+  }
+
+  function winCatchMonster() {
+    jailed++;
+    sfx.win();
+
+    // Mark target tile as win
+    const tile = gridEl.children[target-1];
+    tile?.classList.add("win");
+
+    regainAppleFromBox();
+    updateUI();
+
+    writeLog("🚔 دخلت الوحش الزنزانة!");
+    // move to next round automatically after short pause
+    setTimeout(() => {
+      round++;
+      startRound({keepApples:true});
+    }, 700);
+  }
+
+  function onTileClick(e) {
+    if (gameOver) return;
+
+    // unlock audio on first interaction
+    ensureAudio();
+    sfx.click();
+
+    const tile = e.currentTarget;
+    const num = Number(tile.dataset.num);
+
+    // speak the number child clicked (Arabic)
+    speakArabicNumber(num);
+
+    // rule: must click in order (counting)
+    if (num !== nextNeed) {
+      tile.classList.add("wrong");
+      setTimeout(() => tile.classList.remove("wrong"), 300);
+
+      // wrong count -> monster eats apple
+      loseApple();
+      return;
+    }
+
+    // correct next count
+    tile.classList.remove("wrong");
+    if (num === target) {
+      // reached the monster square correctly
+      winCatchMonster();
+      return;
+    } else {
+      // continue counting
+      nextNeed++;
+      sfx.good();
+      updateUI();
+    }
+  }
+
+  // Buttons
+  newRoundBtn.addEventListener("click", () => {
+    ensureAudio();
+    sfx.click();
+    round++;
+    startRound({keepApples:true});
+  });
+
+  resetBtn.addEventListener("click", () => {
+    ensureAudio();
+    sfx.click();
+    round = 1;
+    apples = MAX_APPLES;
+    mistakes = 0;
+    jailed = 0;
+    boxApples = MAX_APPLES;
+    gameOver = false;
+    startRound({keepApples:true});
+    writeLog("♻️ تم إعادة كل شيء من البداية.");
+  });
+
+  speakBtn.addEventListener("click", () => {
+    ensureAudio();
+    sfx.click();
+    speakArabicNumber(target);
+  });
+
+  // Init
+  buildGrid();
+  startRound({keepApples:true});
+})();
+</script>
+</body>
+</html>
